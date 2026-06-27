@@ -1,3 +1,21 @@
+<div align="center">
+
+<img src="docs/banner.png" width="820"/>
+
+**A six-agent drafting connector for India's Labour Court, Industrial Tribunal, and CGIT.**
+
+Visit the live site: [wolfgangrush.github.io](https://wolfgangrush.github.io)
+
+</div>
+
+<p align="center">
+<img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License: MIT"/>
+<img src="https://img.shields.io/badge/local--first-yes-brightgreen" alt="Local-first"/>
+<img src="https://img.shields.io/badge/pipeline-6%20agents-blue" alt="Six-agent pipeline"/>
+<img src="https://img.shields.io/badge/forums-Labour%20Court%20%C2%B7%20Industrial%20Tribunal%20%C2%B7%20CGIT-orange" alt="Forums covered"/>
+</p>
+
+
 # wolfgang_rush — Indian Labour Court Drafting
 
 **MCPB Desktop Extension** for Indian labour and industrial-disputes work. 8 State exemplars.
