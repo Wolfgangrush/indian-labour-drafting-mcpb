@@ -15,7 +15,7 @@ SRC_ROOT = Path(__file__).resolve().parent.parent
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-import server.main as srv
+import server.main as srv  # noqa: E402
 
 
 def test_save_draft_as_docx_runs_fix_docx_tables(tmp_path: Path) -> None:
