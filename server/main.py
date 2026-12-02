@@ -10,6 +10,7 @@ Privacy policy: https://wolfgangrush.github.io/privacy/
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import subprocess
 from datetime import datetime
@@ -20,13 +21,12 @@ from mcp.types import ToolAnnotations
 
 DEFAULT_DRAFTS_ROOT = Path.home() / "Downloads" / "Wolfgang-Rush-Drafts"
 ALLOWED_ARTIFACT_NAMES = {
+    "case-config.md",
     "case-facts.md",
     "format-shell.md",
     "draft-v1.md",
-    "draft-v1.docx",
     "verification-report.md",
     "draft-v2.md",
-    "draft-v2.docx",
     "opposing-notes.md",
     "final-draft.md",
 }
@@ -53,7 +53,7 @@ CASE_TYPES: list[str] = [
 ]
 
 CASE_TYPE_DESCRIPTIONS: dict[str, str] = {
-    "id-act-section-10-reference": "ID Act Section 10 reference application to Labour Court / Industrial Tribunal",
+    "id-act-section-10-reference": "ID Act Section 10(1) appropriate Government Reference Order to Labour Court / Industrial Tribunal (followed by Statement of Claim)",
     "id-act-section-2a-application": "ID Act Section 2A direct application by workman to Labour Court",
     "labour-court-claim-statement": "Labour Court claim statement (workman / employer)",
     "gratuity-claim-controlling-authority": "Gratuity claim under Section 7 Payment of Gratuity Act 1972",
@@ -76,7 +76,63 @@ def _list_states_internal() -> list[str]:
 
 
 
-ACRONYM_TO_CASE_TYPE: dict[str, str] = {}
+ACRONYM_TO_CASE_TYPE: dict[str, str] = {
+    "S.10 ID Act": "id-act-section-10-reference",
+    "Section 10 ID Act": "id-act-section-10-reference",
+    "Section 10(1) ID Act": "id-act-section-10-reference",
+    "IDA S.10": "id-act-section-10-reference",
+    "Ref (IDA)": "id-act-section-10-reference",
+    "Reference (IDA)": "id-act-section-10-reference",
+    "S.2A ID Act": "id-act-section-2a-application",
+    "Section 2A ID Act": "id-act-section-2a-application",
+    "Section 2A(2) ID Act": "id-act-section-2a-application",
+    "IDA S.2A": "id-act-section-2a-application",
+    "Form O": "id-act-section-2a-application",
+    "LC Claim": "labour-court-claim-statement",
+    "Statement of Claim": "labour-court-claim-statement",
+    "SOC": "labour-court-claim-statement",
+    "Claim Statement": "labour-court-claim-statement",
+    "PG Act": "gratuity-claim-controlling-authority",
+    "PG Claim": "gratuity-claim-controlling-authority",
+    "Gratuity Claim": "gratuity-claim-controlling-authority",
+    "S.7 PG Act": "gratuity-claim-controlling-authority",
+    "Section 7 PG Act": "gratuity-claim-controlling-authority",
+    "Section 7(4) PG Act": "gratuity-claim-controlling-authority",
+    "Form N": "gratuity-claim-controlling-authority",
+    "ESI": "esic-section-75-application",
+    "ESIC": "esic-section-75-application",
+    "ESI S.75": "esic-section-75-application",
+    "Section 75 ESI Act": "esic-section-75-application",
+    "EI Court": "esic-section-75-application",
+    "EPF": "epf-determination-challenge",
+    "EPFO": "epf-determination-challenge",
+    "EPF S.7-I": "epf-determination-challenge",
+    "Section 7-I EPF Act": "epf-determination-challenge",
+    "Section 7A EPF Act": "epf-determination-challenge",
+    "EPFAT": "epf-determination-challenge",
+    "POSH": "posh-internal-complaint",
+    "IC Complaint": "posh-internal-complaint",
+    "ICC Complaint": "posh-internal-complaint",
+    "S.9 POSH Act": "posh-internal-complaint",
+    "Section 9 POSH Act": "posh-internal-complaint",
+    "IESO": "industrial-employment-standing-orders-certification",
+    "IESO Act": "industrial-employment-standing-orders-certification",
+    "Standing Orders": "industrial-employment-standing-orders-certification",
+    "S.3 IESO Act": "industrial-employment-standing-orders-certification",
+    "Section 3 IESO Act": "industrial-employment-standing-orders-certification",
+    "MW": "minimum-wages-claim",
+    "MW Act": "minimum-wages-claim",
+    "MW Claim": "minimum-wages-claim",
+    "S.20 MW Act": "minimum-wages-claim",
+    "Section 20 MW Act": "minimum-wages-claim",
+    "Section 20(2) MW Act": "minimum-wages-claim",
+    "Form L": "minimum-wages-claim",
+    "S&E": "shops-establishments-show-cause-reply",
+    "S&E SCN": "shops-establishments-show-cause-reply",
+    "SE-SCN": "shops-establishments-show-cause-reply",
+    "Shops & Establishments": "shops-establishments-show-cause-reply",
+    "Show Cause Reply": "shops-establishments-show-cause-reply",
+}
 
 
 FULL_ORCHESTRATION_SCRIPT = """# wolfgang_rush — INDIAN LABOUR FORUMS (LABOUR COURT / INDUSTRIAL TRIBUNAL / CGIT) DRAFTING · FULL ORCHESTRATION SCRIPT
@@ -109,19 +165,22 @@ Call `get_case_type_format(case_type)`. Read the returned SKILL.md carefully.
 Call `get_pleading_base()`. Read the universal skeleton + common drafting
 discipline (citation rules, AI-fabricated-citation risk per HC cautions).
 
-## STEP 4 — RUN THE READER AGENT (APPLIES PRIVACY FIREWALL)
+## STEP 4 — RUN THE READER AGENT
 
-Call `get_agent_instructions("reader")` to load the Reader persona. The Reader
-applies the privacy firewall — substitutes party names, addresses, identifying
-numbers, financial figures, statutory-notice references with structural
-placeholders BEFORE any downstream agent processes the facts.
+Call `get_agent_instructions("reader")` to load the Reader persona. Extract
+facts from the input documents and structure `[Placeholder]` labels in
+`case-facts.md` as a drafting aid (NOT a privacy control — case documents
+loaded into this connector are sent to the AI model you use, which sees real
+names, numbers, and figures; remove or mask client identifiers before loading
+documents if confidentiality requires it, e.g. manually via the separate
+pseudonymisation-gateway repository).
 
 Save the output via `save_artifact(case_folder, "case-facts.md", <content>)`.
 
 ## STEP 5 — RUN THE FORMAT AGENT
 
-Call `get_agent_instructions("format")`. Map case-facts.md (already privacy-
-firewalled) into the SKILL.md placeholders.
+Call `get_agent_instructions("format")`. Map `case-facts.md` into the SKILL.md
+placeholders.
 
 Save via `save_artifact(case_folder, "format-shell.md", <content>)`.
 
@@ -351,6 +410,19 @@ def read_case_folder(path: str) -> dict:
     return {"folder": str(folder), "files": files, "warnings": warnings, "file_count": len(files)}
 
 
+def _fix_docx_tables(docx_path: Path) -> int:
+    """Apply table column-width profiles and header locks via fix_docx_tables.py."""
+    fix_script = PLEADING_BASE_DIR / "fix_docx_tables.py"
+    if not fix_script.exists():
+        return 0
+    spec = importlib.util.spec_from_file_location("fix_docx_tables", fix_script)
+    if spec is None or spec.loader is None:
+        return 0
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.fix_docx_file(docx_path)
+
+
 @mcp.tool(annotations=ToolAnnotations(title="Save Draft as Filing-Grade DOCX", readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False))
 def save_draft_as_docx(markdown_text: str, output_path: str) -> dict:
     """Save markdown draft as filing-grade .docx.
@@ -372,13 +444,23 @@ def save_draft_as_docx(markdown_text: str, output_path: str) -> dict:
         temp_md.unlink(missing_ok=True)
         if r.returncode != 0:
             return {"success": False, "error": r.stderr.strip()[:500], "output_path": str(output)}
-        return {"success": True, "output_path": str(output), "file_size_bytes": output.stat().st_size, "reference_docx_applied": reference_docx is not None}
+        tables_fixed = _fix_docx_tables(output)
+        return {
+            "success": True,
+            "output_path": str(output),
+            "file_size_bytes": output.stat().st_size,
+            "reference_docx_applied": reference_docx is not None,
+            "tables_fixed": tables_fixed,
+        }
     except FileNotFoundError:
         temp_md.unlink(missing_ok=True)
         return {"success": False, "error": "pandoc not installed.", "output_path": str(output)}
     except subprocess.TimeoutExpired:
         temp_md.unlink(missing_ok=True)
         return {"success": False, "error": "pandoc conversion timed out after 60s.", "output_path": str(output)}
+    except Exception as exc:
+        temp_md.unlink(missing_ok=True)
+        return {"success": False, "error": f"post-pandoc table fix failed: {exc}", "output_path": str(output)}
 
 
 def _sanitise_path_component(value: str) -> str:
@@ -411,7 +493,7 @@ def create_case_folder(case_type: str, base_dir: str = "") -> dict:
         f"- Created: {datetime.now().isoformat(timespec='seconds')}\n\n"
         f"## Artifacts (pipeline output)\n"
         f"- `inputs/` — source documents\n"
-        f"- `case-facts.md` — Reader output (privacy-firewalled)\n"
+        f"- `case-facts.md` — Reader output (structured facts and drafting placeholders)\n"
         f"- `format-shell.md` — Format output\n"
         f"- `draft-v1.docx` — Drafter output\n"
         f"- `verification-report.md` — Verifier output\n"
@@ -438,9 +520,10 @@ def save_artifact(case_folder: str, relative_path: str, content: str) -> dict:
     """Save a pipeline artifact or input document into the case folder.
 
     Required at the end of every agent step. Pipeline artifact names accepted at
-    the root: case-facts.md, format-shell.md, draft-v1.md, draft-v1.docx,
-    verification-report.md, draft-v2.md, draft-v2.docx, opposing-notes.md,
-    final-draft.md. Input documents go under inputs/ (e.g.,
+    the root: case-config.md, case-facts.md, format-shell.md, draft-v1.md,
+    verification-report.md, draft-v2.md, opposing-notes.md, final-draft.md.
+    For .docx outputs (draft-v1.docx, draft-v2.docx, final-draft.docx), use
+    save_draft_as_docx instead. Input documents go under inputs/ (e.g.,
     'inputs/source-document.txt').
     """
     case_dir = Path(case_folder).expanduser().resolve()
@@ -453,7 +536,8 @@ def save_artifact(case_folder: str, relative_path: str, content: str) -> dict:
         return {"success": False, "error": "relative_path must not contain '..'."}
     is_root_artifact = len(rel.parts) == 1
     if is_root_artifact and rel.name not in ALLOWED_ARTIFACT_NAMES:
-        return {"success": False, "error": f"'{rel.name}' is not a recognised root-level artifact. Allowed: {', '.join(sorted(ALLOWED_ARTIFACT_NAMES))}. Input documents must go under inputs/."}
+        hint = " Use save_draft_as_docx for .docx files." if rel.suffix.lower() == ".docx" else ""
+        return {"success": False, "error": f"'{rel.name}' is not a recognised root-level artifact.{hint} Allowed: {', '.join(sorted(ALLOWED_ARTIFACT_NAMES))}. Input documents must go under inputs/."}
     target = (case_dir / rel).resolve()
     try:
         target.relative_to(case_dir)

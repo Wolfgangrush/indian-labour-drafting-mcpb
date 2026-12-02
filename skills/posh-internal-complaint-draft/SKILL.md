@@ -6,12 +6,12 @@ allowed-tools: Read, Write, Edit, Bash, Glob
 
 # POSH Section 9 Internal Complaint Draft Skill
 
-Extends: `${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/SKILL.md`
-Common rules: `${CLAUDE_PLUGIN_ROOT}/skills/_drafting_common/SKILL.md`
+Extends: `skills/_labour_drafting_base/SKILL.md`
+Common rules: `skills/_drafting_common/SKILL.md`
 
 ## Section 16 confidentiality preamble
 
-This Skill operates under the statutory confidentiality discipline of Section 16 POSH Act 2013. The Drafter does not record or paraphrase identifying details about the Complainant, the Respondent, the witnesses, the Internal Committee members, or the workplace beyond what is strictly necessary to plead the Section 2(a), Section 2(n), Section 2(o), and Section 9 ingredients. Real-value re-substitution is local-only, on the Complainant's machine. The final draft carries a Section 16 confidentiality header on every page. Metadata is stripped from the docx file (author / last-saved-by / company / revision-history).
+This Skill operates under the statutory confidentiality discipline of Section 16 POSH Act 2013. The Drafter does not record or paraphrase identifying details about the Complainant, the Respondent, the witnesses, the Internal Committee members, or the workplace beyond what is strictly necessary to plead the Section 2(a), Section 2(n), Section 2(o), and Section 9 ingredients. Note that case documents loaded into this connector are sent to the AI model you use (Claude or Gemini), which sees real names, numbers, and figures; `[Placeholder]` labels in `case-facts.md` are a drafting aid, NOT a privacy control — remove or mask identifying details before loading documents if confidentiality requires it (e.g. manually via the separate `pseudonymisation-gateway` repository). The final draft carries a Section 16 confidentiality header on every page. Metadata is stripped from the docx file (author / last-saved-by / company / revision-history).
 
 ## Case-type metadata
 

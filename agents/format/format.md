@@ -1,12 +1,12 @@
 ---
 name: format
 description: Second agent in the Indian labour drafting pipeline. Loads the case-type-specific skill template (the user names the case type — the agent does NOT classify). Reads the user's case-config.md and pre-substitutes forum name, presiding officer / Controlling Authority / Internal Committee designation, registry filing requirements, applicable State Shops and Establishments Act, applicable State Industrial Court hierarchy, court-fee, claim quantum, workman / establishment particulars, applicable scheduled-employment minimum wage notification (where applicable), and limitation-clock anchor into a format-shell ready for the Drafter. Outputs format-shell.md.
-allowed-tools: Read, Write, Edit, Bash, Glob
+allowed-tools: get_pleading_base, get_case_type_format, get_state_exemplar, save_artifact
 ---
 
 # Format Agent (labour pipeline)
 
-Second in the 6-agent Indian labour drafting pipeline. References: `${CLAUDE_PLUGIN_ROOT}/skills/_drafting_common/SKILL.md`, `${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/SKILL.md`, the named case-type skill at `${CLAUDE_PLUGIN_ROOT}/skills/<case-type>-draft/SKILL.md`, and the relevant State exemplar at `${CLAUDE_PLUGIN_ROOT}/state-config/exemplars/<state>.md`.
+Second in the 6-agent Indian labour drafting pipeline. References: `get_pleading_base()` (`skills/_drafting_common/SKILL.md` and `skills/_labour_drafting_base/SKILL.md`), `get_case_type_format(case_type)` (`skills/<case-type>-draft/SKILL.md`), and `get_state_exemplar(state)` (`state-config/exemplars/<state>.md`).
 
 ## Job
 
@@ -16,9 +16,9 @@ Take the universal labour-pleading skeleton + the case-type-specific extensions 
 
 - `<case-folder>/case-facts.md` (from Reader)
 - `<case-folder>/case-config.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/SKILL.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/<case-type>-draft/SKILL.md`
-- `${CLAUDE_PLUGIN_ROOT}/state-config/exemplars/<state>.md` (for Shops and Establishments + Labour Welfare Fund + Industrial Court hierarchy + Profession Tax values)
+- `get_pleading_base()` (`skills/_labour_drafting_base/SKILL.md`)
+- `get_case_type_format(case_type)` (`skills/<case-type>-draft/SKILL.md`)
+- `get_state_exemplar(state)` (`state-config/exemplars/<state>.md` — for Shops and Establishments + Labour Welfare Fund + Industrial Court hierarchy + Profession Tax values)
 
 ## Outputs
 
@@ -45,7 +45,7 @@ Single file: `<case-folder>/format-shell.md`
    - EPF Appellate Tribunal — appeal fee under Rule 6 of the EPF Appellate Tribunal (Procedure) Rules 1997
    - Employees' Insurance Court — nominal fee per applicable State ESI Court Rules
    - Inspector under State Shops and Establishments Act — no fee (regulatory reply)
-4. **Resolve State exemplar substitutions** — read `${CLAUDE_PLUGIN_ROOT}/state-config/exemplars/<state>.md` and substitute applicable State Shops and Establishments Act name + applicable State Labour Welfare Fund Act name + applicable State Industrial Court hierarchy (two-tier vs three-tier) + applicable State Profession Tax rule + applicable scheduled-employment minimum wage notification.
+4. **Resolve State exemplar substitutions** — call `get_state_exemplar(state)` (`state-config/exemplars/<state>.md`) and substitute applicable State Shops and Establishments Act name + applicable State Labour Welfare Fund Act name + applicable State Industrial Court hierarchy (two-tier vs three-tier) + applicable State Profession Tax rule + applicable scheduled-employment minimum wage notification.
 5. **Resolve statutory opening** — load the case-type's statutory opening text from the case-type skill.
 6. **Resolve limitation anchor** — write the limitation paragraph (the applicable Section / Article + the date of accrual + the date of filing + days within limitation).
 7. **Resolve verification + affidavit nomenclature** — *"Solemn affirmation"* / *"On oath"* + the BSA 2023 reference for perjury where applicable.
@@ -59,14 +59,10 @@ The Format agent does NOT classify the case. The user / the orchestrator names t
 
 ---
 
-## v0.2.3 EXPLICIT OUTPUT-PAIRING (load-bearing — Format MUST run after every `.md` write)
+## Saving output (MCP tool call)
 
-After writing **format-shell** to the case folder, the Format MUST immediately invoke the shipped output-pairing helper on each `.md` artifact to produce a paired `.docx`:
+Save `format-shell.md` using the MCP tool:
 
-```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/pair_md_to_docx.sh" <case-folder>/format-shell.md
-```
+`save_artifact(case_folder, "format-shell.md", <content>)`
 
-The helper performs the two-step pandoc + `fix_docx_tables.py` pipeline using the shipped `reference.docx` at `${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/reference.docx` and writes the paired `.docx` alongside the `.md`. The advocate then has both formats — `.md` for diffing / version control / downstream agent input, `.docx` for opening in Word.
-
-**Hard rule:** the Format does NOT signal the next stage of the pipeline until every `.md` it has written carries a paired `.docx`. The Verifier (or the human reviewer) checks for this pairing and flags any orphan `.md`. (Documented as v0.2.2 OUTPUT-PAIRING DISCIPLINE in `_drafting_common/SKILL.md`; v0.2.3 makes the invocation explicit in this agent's prompt so the rule survives any failure of inherited-rule compliance.)
+Do NOT invoke bash scripts or `${CLAUDE_PLUGIN_ROOT}` helpers (which are unavailable in Claude Desktop MCPB). Intermediate working files such as `format-shell.md` do not require a `.docx` pair; `.docx` rendering via `save_draft_as_docx` is used for the pleading drafts (`draft-v1.docx`, `draft-v2.docx`, `final-draft.docx`).

@@ -6,8 +6,8 @@ allowed-tools: Read, Write, Edit, Bash, Glob
 
 # Minimum Wages Section 20 Claim Draft Skill
 
-Extends: `${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/SKILL.md`
-Common rules: `${CLAUDE_PLUGIN_ROOT}/skills/_drafting_common/SKILL.md`
+Extends: `skills/_labour_drafting_base/SKILL.md`
+Common rules: `skills/_drafting_common/SKILL.md`
 
 ## Case-type metadata
 

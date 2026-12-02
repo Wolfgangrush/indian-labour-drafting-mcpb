@@ -1,20 +1,19 @@
 ---
 name: _drafting_common
-description: Shared reference for all 10 labour / industrial-disputes / employment-rights / social-security / workplace-protection drafting skills. Holds the anti-pollution rules, the labour privacy firewall protocol (workman names + establishment names + complainant names in POSH matters + employee identifiers + EPF / ESI / UAN identifiers + salary figures substituted with placeholders before downstream AI processing; real-value re-substitution local-only in the Refiner step), the AI-style-marker blacklist, citation discipline, statutory currency rules (CrPC / IEA transition; four Labour Codes State-notification status), the workman-vs-non-workman classification rule under Sections 2(s) and 2(oo) ID Act, the Section 25F / 25G / 25N retrenchment-compliance rule, the Section 33 ID Act protected-workman rule, the POSH Act 2013 Section 16 confidentiality discipline, the Section 4 PG Act gratuity-eligibility rule, the Section 7-O EPF pre-deposit rule, the Section 77 / Section 80 ESI Act time-bar and notice rule, the Section 20(2) Minimum Wages claim limitation rule, the IESO Act 1946 Schedule rule, the State Shops and Establishments applicability rule, and the Limitation Act 1963 Article map for labour disputes. NOT invoked directly — referenced from every case-type skill in this plugin.
-allowed-tools: Read
+description: Shared reference for all 10 labour / industrial-disputes / employment-rights / social-security / workplace-protection drafting skills. Holds the anti-pollution rules, the drafting-placeholder discipline and confidentiality notice (case documents loaded are sent to the AI model, which sees real names, numbers, and figures; [Placeholder] labels in case-facts.md are a drafting aid, not a privacy control), the AI-style-marker blacklist, citation discipline, statutory currency rules (CrPC / IEA transition; four Labour Codes State-notification status), the workman-vs-non-workman classification rule under Sections 2(s) and 2(oo) ID Act, the Section 25F / 25G / 25N retrenchment-compliance rule, the Section 33 ID Act protected-workman rule, the POSH Act 2013 Section 16 confidentiality discipline, the Section 4 PG Act gratuity-eligibility rule, the Section 7-O EPF pre-deposit rule, the Section 77 / Section 80 ESI Act time-bar and notice rule, the Section 20(2) Minimum Wages claim limitation rule, the IESO Act 1946 Schedule rule, the State Shops and Establishments applicability rule, and the Limitation Act 1963 Article map for labour disputes. NOT invoked directly — referenced via get_pleading_base().
+allowed-tools: get_pleading_base
 ---
 
 # `_drafting_common` — shared labour drafting infrastructure
 
-## Privacy firewall
+## Confidentiality notice & `[Placeholder]` drafting labels (no built-in pseudonymisation)
 
-Labour pleadings routinely contain highly sensitive material — KYC data of workmen, EPF / ESI / UAN identifiers, salary figures, designations, dismissal-order references, charge-sheet references, domestic-inquiry findings, POSH-complainant identifiers, Internal Committee proceedings, witness statements. The plugin's privacy discipline:
+Labour pleadings routinely contain highly sensitive material — KYC data of workmen, EPF / ESI / UAN identifiers, salary figures, designations, dismissal-order references, charge-sheet references, domestic-inquiry findings, POSH-complainant identifiers, Internal Committee proceedings, witness statements. Understand the connector's actual boundary:
 
-1. **Reader** substitutes every party name, every workman / employer identifier, every EPF / ESI / UAN identifier, every salary figure, every designation, every charge-sheet / domestic-inquiry / termination-order reference, and (with stricter discipline) every POSH-complainant / respondent / witness / Internal Committee member identifier with structural placeholders before downstream processing.
-2. The placeholder → real-value mapping is stored in the header of `case-facts.md` on the user's local machine **only**.
-3. **Format / Drafter / Verifier / Overseer** operate **only** on placeholder-substituted content. The underlying AI runtime never holds raw identifiers or raw salary figures.
-4. **Refiner** re-substitutes real values into the final `.docx`, strictly on the user's machine.
-5. `.gitignore` excludes `case-facts.md` and `case-config.md` so they cannot be committed accidentally.
+1. **No built-in pseudonymisation:** Case documents you load into this connector are sent to the AI model you use (Claude or Gemini), and the model sees real names, numbers, and figures. No gateway, three-layer firewall, or local-only re-substitution runs in code.
+2. **Drafting aid only:** `[Placeholder]` labels in `case-facts.md` are a **drafting aid**, **NOT** a privacy control. Every downstream agent reads `case-facts.md`.
+3. **Manual pre-masking:** If confidentiality requires masking client identifiers, remove or mask them **before** loading documents into the connector (for example manually via the separate `pseudonymisation-gateway` repository).
+4. **Ignore files:** `.gitignore` and `.mcpbignore` exclude `case-facts.md` and `case-config.md` so they are not accidentally committed to git or packaged into an `.mcpb` bundle.
 
 For POSH-Act-2013 pleadings, the discipline is stricter — Section 16 POSH Act prohibits disclosure of complainant / respondent / witness / Internal Committee proceedings identity to anyone not entitled to receive it under the statutory channel.
 
@@ -170,7 +169,7 @@ For Establishments in Maharashtra, the Maharashtra Recognition of Trade Unions a
 
 ## v0.2.1 RENDER DISCIPLINE (load-bearing — Drafter must follow)
 
-**Pandoc + reference.docx + post-pandoc fix script.** The Drafter writes Markdown using the heading discipline below. Pandoc converts the Markdown to `.docx` using the SHIPPED reference.docx at `${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/reference.docx` — pre-customised with locked Word styles matching the filing-grade Bombay HC convention (extracted from an actual filed Second Appeal pleading):
+**Pandoc + reference.docx + post-pandoc fix script.** The Drafter writes Markdown using the heading discipline below and renders `.docx` via the `save_draft_as_docx` MCP tool, which automatically converts the Markdown using the SHIPPED reference.docx at `skills/_labour_drafting_base/reference.docx` — pre-customised with locked Word styles matching the filing-grade Bombay HC convention (extracted from an actual filed Second Appeal pleading):
 
 - **Body (Normal)** — TNR 14pt, 1.5 line spacing, justified, 0.5cm first-line indent
 - **Heading 1** — TNR 14pt **bold + centered** (NOT underlined) — for the Court / Forum / Tribunal header line and the case-number line
@@ -194,70 +193,42 @@ For Establishments in Maharashtra, the Maharashtra Recognition of Trade Unions a
 
 Facts and Grounds paragraphs use **BOLD NUMBERS**: `**1.**`, `**2.**`, `**3.**` followed by a tab + body. Renders as the gold-standard pleading layout.
 
-### Two-step pandoc command (Step 2 is NON-NEGOTIABLE)
+### MCP `.docx` rendering (`save_draft_as_docx`)
 
-```bash
-# Step 1 — pandoc → .docx with locked Word styles
-pandoc draft-v1.md -o draft-v1.docx \
-  --reference-doc="${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/reference.docx" \
-  --from=markdown+pipe_tables+raw_tex
+Do NOT invoke bash, `${CLAUDE_PLUGIN_ROOT}`, or standalone `pandoc` / `fix_docx_tables.py` scripts. Call `save_draft_as_docx(<markdown>, <output_docx_path>)`.
 
-# Step 2 — force table column widths
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/fix_docx_tables.py" draft-v1.docx
-```
+`save_draft_as_docx` runs `pandoc` with `skills/_labour_drafting_base/reference.docx` and automatically runs `fix_docx_tables.py` to force column widths on every table — 5-col (Sr.No / Annx / Particulars / Date / Pgs) = 8/8/60/14/10; 4-col = 10/10/65/15; 3-col = 10/75/15; 2-col Dates–Events = 18/82 — and locks first-row bold + centered + vertically-centered cells so Index/Annexure columns do not stack vertically.
 
-Step 2 forces column widths on every table — 5-col (Sr.No / Annx / Particulars / Date / Pgs) = 8/8/60/14/10; 4-col = 10/10/65/15; 3-col = 10/75/15; 2-col Dates–Events = 18/82. Locks first-row bold + centered + vertically-centered cells. **Skipping the fix script reproduces the v0.2.0 Index-table defect (Sr.No / Annx columns stacking vertically).**
-
-Do NOT auto-generate a fresh reference.docx in the case folder. Use the shipped one or a `<case-folder>/reference.docx` override.
+Do NOT auto-generate a fresh reference.docx in the case folder.
 
 ### Cover-page discipline
 
 INDEX, SYNOPSIS, LIST OF ANNEXURES each begin on a new page (`\newpage` in Markdown) and carry ONLY: forum header (`#`) + case-number line (`#`) + short cause-title (Petitioner short name `///VERSUS///` Respondent short name) + section header (`##`) + table + Counsel block. DO NOT repeat the full party address block on cover pages.
 
-### Pipeline-optionality (advocate-cost discipline)
+### Mandatory six-stage pipeline
 
-The full 6-agent pipeline (Reader → Format → Drafter → Verifier → Refiner → Overseer) is **NOT** mandatory. Only the first three stages are required to produce a filing-grade draft. Stages 4–6 are OPTIONAL QC layers the advocate explicitly invokes. Default exit point is here, after Drafter (~280K tokens). Full pipeline ~600K tokens — disproportionate for routine pleadings.
+The full 6-agent pipeline (Reader → Format → Drafter → Verifier → Refiner → Overseer) is **MANDATORY**. Do NOT skip Stages 4–6 (Verifier, Refiner, Overseer).
 
-When `draft-v1.docx` is written, the Drafter's job is complete. The advocate decides whether to invoke the QC stages.
+When `draft-v1.docx` is written, the pipeline MUST continue through Verifier (`verification-report.md`), Refiner (`draft-v2.md` + `draft-v2.docx`), and Overseer (`opposing-notes.md` + `final-draft.md` + `final-draft.docx`).
 
 
 ---
 
-## v0.2.2 OUTPUT-PAIRING DISCIPLINE (load-bearing — every agent must follow)
+## Artifact saving discipline (MCP tool calls)
 
-**Every `.md` output artifact MUST be paired with a `.docx`.** Advocates do not natively read Markdown — they read Word. Every pipeline output (case-facts.md from Reader, format-shell.md from Format, draft-v1.md from Drafter, verification-report.md from Verifier, draft-v2.md from Refiner, opposing-notes.md from Overseer) must have a corresponding `.docx` rendered with the same locked Word styles.
+Save every Markdown artifact with `save_artifact(case_folder, <relative_path>, <content>)`, and render every pleading `.docx` (`draft-v1.docx`, `draft-v2.docx`, `final-draft.docx`) with `save_draft_as_docx(<markdown>, f"{case_folder}/<name>.docx")`.
 
-**This plugin produces pleadings** — the shipped reference.docx is the pleading variant (TNR 14pt 1.5 spacing, Heading 2 bold + UNDERLINED + centered with letter-spacing for the spaced `F A C T S` effect).
+**This plugin produces pleadings** — `save_draft_as_docx` automatically uses the shipped `skills/_labour_drafting_base/reference.docx` (TNR 14pt 1.5 spacing, Heading 2 bold + UNDERLINED + centered with letter-spacing for the spaced `F A C T S` effect) and applies `fix_docx_tables.py` so table column widths never stack vertically.
 
-### How to produce the paired `.docx`
+Do NOT call bash or `pair_md_to_docx.sh` (unavailable in Claude Desktop MCPB).
 
-Every agent runs the shipped helper script as its final post-`.md`-write step:
+### Per-agent artifact map
 
-```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/pair_md_to_docx.sh" <output.md>
-```
-
-The helper:
-1. Resolves the reference.docx in `${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/reference.docx`
-2. Runs pandoc with `--reference-doc` and `--from=markdown+pipe_tables+raw_tex` to produce the `.docx`
-3. Runs the shipped `fix_docx_tables.py` to force column widths on every table
-
-For overriding (e.g., a per-case-folder reference.docx), pass the reference.docx as the second argument:
-
-```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/pair_md_to_docx.sh" \
-    <output.md> <case-folder>/reference.docx
-```
-
-### Per-agent output-pairing map
-
-| Agent | `.md` output | Paired `.docx` |
+| Agent | `save_artifact` | `save_draft_as_docx` |
 |---|---|---|
-| Reader | `case-facts.md` | `case-facts.docx` |
-| Format | `format-shell.md` | `format-shell.docx` |
+| Reader | `case-facts.md` | — |
+| Format | `format-shell.md` | — |
 | Drafter | `draft-v1.md` | `draft-v1.docx` |
-| Verifier | `verification-report.md` | `verification-report.docx` |
+| Verifier | `verification-report.md` | — |
 | Refiner | `draft-v2.md` | `draft-v2.docx` |
-| Overseer | `opposing-notes.md` + `final-draft.md` | `opposing-notes.docx` + `final-draft.docx` |
-
-Every agent calls `pair_md_to_docx.sh` once for each `.md` it writes. Skipping this step leaves the advocate with `.md` files that cannot be opened natively in Word.
+| Overseer | `opposing-notes.md` + `final-draft.md` | `final-draft.docx` |

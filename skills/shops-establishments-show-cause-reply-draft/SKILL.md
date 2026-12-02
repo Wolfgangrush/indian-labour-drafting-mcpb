@@ -6,9 +6,9 @@ allowed-tools: Read, Write, Edit, Bash, Glob
 
 # State Shops and Establishments Show-Cause Reply Draft Skill
 
-Extends: `${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/SKILL.md`
-Common rules: `${CLAUDE_PLUGIN_ROOT}/skills/_drafting_common/SKILL.md`
-State exemplar: `${CLAUDE_PLUGIN_ROOT}/state-config/exemplars/<state>.md`
+Extends: `skills/_labour_drafting_base/SKILL.md`
+Common rules: `skills/_drafting_common/SKILL.md`
+State exemplar: `state-config/exemplars/<state>.md`
 
 ## Case-type metadata
 
@@ -58,7 +58,7 @@ limitation: "Within the period specified in the Show-Cause Notice — typically 
 
 ## State-specific overlays
 
-The Drafter / Format agent loads the relevant State exemplar from `${CLAUDE_PLUGIN_ROOT}/state-config/exemplars/<state>.md` to substitute:
+The Drafter / Format agent loads the relevant State exemplar via `get_state_exemplar(state)` (`state-config/exemplars/<state>.md`) to substitute:
 
 - The full name of the applicable State Shops and Establishments Act
 - The Section numbers corresponding to the alleged contravention

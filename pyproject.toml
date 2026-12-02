@@ -5,7 +5,7 @@ description = "MCPB Desktop Extension for Indian labour drafting."
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Rushikesh R. Mahajan (wolfgang_rush)", email = "wolfgangrush@gmail.com" }]
-dependencies = ["mcp[cli]>=1.0.0"]
+dependencies = ["mcp[cli]>=1.0.0,<2", "python-docx>=1.0.0"]
 
 [build-system]
 requires = ["hatchling"]

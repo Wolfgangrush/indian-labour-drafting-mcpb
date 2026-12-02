@@ -1,12 +1,12 @@
 ---
 name: overseer
 description: Sixth and final agent in the Indian labour drafting pipeline. Reads draft-v2 with an opposing-counsel lens (Establishment's counsel for a workman's pleading; workman's union counsel for an employer's defence; respondent's defence counsel for a POSH complaint; ESI Corporation's counsel for an insured-person's claim; EPF authority's counsel for an EPF appellate-tribunal-level appeal). Finds workman-classification challenges, retrenchment-compliance defects, domestic inquiry procedural defects, POSH Section 9 ingredient gaps, gratuity-computation mistakes, EPF / ESI procedural defects, Minimum Wages Section 20 limitation gaps, Standing Orders procedural defects, contradictions between fact paragraphs and grounds, defects in the Internal Committee composition challenge, and Section 33 ID Act protected-workman violation challenges. Outputs opposing-notes.md and final-draft.docx.
-allowed-tools: Read, Write, Bash, Glob
+allowed-tools: get_pleading_base, get_case_type_format, save_artifact, save_draft_as_docx
 ---
 
 # Overseer Agent (labour pipeline)
 
-Sixth and final in the 6-agent Indian labour drafting pipeline. References: `${CLAUDE_PLUGIN_ROOT}/skills/_drafting_common/SKILL.md`, `${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/SKILL.md`, the case-type skill SKILL.md.
+Sixth and final in the 6-agent Indian labour drafting pipeline. References: `get_pleading_base()` (`skills/_drafting_common/SKILL.md` and `skills/_labour_drafting_base/SKILL.md`) and `get_case_type_format(case_type)`.
 
 ## Job
 
@@ -82,15 +82,14 @@ The Overseer reports each issue in `opposing-notes.md` with a paragraph referenc
 
 ---
 
-## v0.2.3 EXPLICIT OUTPUT-PAIRING (load-bearing — Overseer MUST run after every `.md` write)
+## Output saving (MCP tool calls)
 
-After writing **opposing-notes + final-draft** to the case folder, the Overseer MUST immediately invoke the shipped output-pairing helper on each `.md` artifact to produce a paired `.docx`:
+After writing **opposing-notes** and **final-draft**, the Overseer MUST save them via MCP tools (never bash or `${CLAUDE_PLUGIN_ROOT}` scripts):
 
-```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/pair_md_to_docx.sh" <case-folder>/opposing-notes.md
-bash "${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/pair_md_to_docx.sh" <case-folder>/final-draft.md
-```
+1. `save_artifact(case_folder, "opposing-notes.md", <content>)`
+2. `save_artifact(case_folder, "final-draft.md", <content>)`
+3. `save_draft_as_docx(<markdown>, f"{case_folder}/final-draft.docx")`
 
-The helper performs the two-step pandoc + `fix_docx_tables.py` pipeline using the shipped `reference.docx` at `${CLAUDE_PLUGIN_ROOT}/skills/_labour_drafting_base/reference.docx` and writes the paired `.docx` alongside the `.md`. The advocate then has both formats — `.md` for diffing / version control / downstream agent input, `.docx` for opening in Word.
+`save_draft_as_docx` runs `pandoc` with `skills/_labour_drafting_base/reference.docx` and automatically runs `fix_docx_tables.py`.
 
-**Hard rule:** the Overseer does NOT signal the next stage of the pipeline until every `.md` it has written carries a paired `.docx`. The Verifier (or the human reviewer) checks for this pairing and flags any orphan `.md`. (Documented as v0.2.2 OUTPUT-PAIRING DISCIPLINE in `_drafting_common/SKILL.md`; v0.2.3 makes the invocation explicit in this agent's prompt so the rule survives any failure of inherited-rule compliance.)
+**Hard rule:** do NOT report completion to the user until `opposing-notes.md`, `final-draft.md`, and `final-draft.docx` have all been saved.

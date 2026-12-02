@@ -61,7 +61,7 @@ All party names, employee codes, plant locations, monetary figures, charge-sheet
 - ✅ Vitiation of enquiry — multiple natural-justice violations particularised (Crompton Greaves Ltd., Tata Engineering & Locomotive Co. line).
 - ✅ Disproportionate punishment — 20 years' unblemished service vs alleged minor lapses (Workmen of Hindustan Steel framework).
 - ✅ Section 11A ID Act — Labour Court has powers to reappraise evidence and substitute lesser punishment.
-- ✅ Limitation — Section 2A(2) ID Act — 3 years from date of dispute (post-2010 amendment). Filed well within time.
+- ✅ Limitation — A Section 10(1) Government Reference Order has no statutory limitation period (subject to reasonable-time / laches scrutiny; dismissal dated 28 October 2025, prompt). Note: if the workman instead files a direct application without a Government Reference under Section 2A(2) ID Act, the 3-year limitation runs from the date of termination/dismissal under **Section 2A(3)** ID Act 1947.
 
 ## How to use this fixture
 
@@ -69,4 +69,4 @@ All party names, employee codes, plant locations, monetary figures, charge-sheet
 2. Reader extracts facts from the 3 `.docx` files plus this `case-facts-background.md`.
 3. Call `get_case_type_format("id-act-section-10-reference")`.
 4. Call `get_state_exemplar("karnataka")` for Karnataka-specific Labour Court / Bengaluru conventions.
-5. The remaining 5 agents (Format → Drafter → Verifier → Refiner → Overseer) run end-to-end to produce `final-draft.docx` containing the Section 10 reference application + Statement of Claim + List of Documents + List of Witnesses + Verification + Affidavit.
+5. The remaining 5 agents (Format → Drafter → Verifier → Refiner → Overseer) run end-to-end to produce `final-draft.docx` containing the Section 10(1) Government Reference Order (Schedule of Dispute) and ensuing Statement of Claim + List of Documents + List of Witnesses + Verification + Affidavit.
